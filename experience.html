@@ -12,6 +12,7 @@
 </head>
 <body>
 
+<canvas id="three-canvas"></canvas>
 <div class="bg-glow"></div>
 <div class="noise"></div>
 
@@ -55,19 +56,62 @@
 
   <section style="padding-top:10px;">
     <div class="wrap">
-      <div class="timeline glass reveal" style="padding:6px 36px;">
-        <div class="t-item">
-          <div class="t-date">Jan 2026 — Apr 2026</div>
-          <div class="t-body">
-            <h3>Data Analyst Intern</h3>
-            <span class="t-org">Food Monk Innovations Pvt Ltd · Pune, India</span>
+      <div class="timeline-v2">
+
+        <div class="tl-node reveal">
+          <div class="tl-dot">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+          </div>
+          <div class="tl-card glass">
+            <span class="tl-date-badge">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+              Jan 2026 — Apr 2026
+            </span>
+            <div class="tl-head">
+              <div class="co-avatar">FM</div>
+              <div>
+                <h3>Data Analyst Intern</h3>
+                <span class="t-org">Food Monk Innovations Pvt Ltd · Pune, India</span>
+              </div>
+            </div>
             <ul>
               <li>Analyzed client business data using SQL, Excel and Power BI to track KPIs and support data-driven decisions.</li>
               <li>Prepared analytical reports and contributed to BI, ETL and data pipeline projects through data-driven recommendations.</li>
               <li>Applied AWS cloud analytics concepts — Amazon S3, AWS RDS and AWS CloudWatch — for data storage, database management and monitoring.</li>
             </ul>
+            <div class="project-stack" style="margin-top:20px;">
+              <span class="chip">SQL</span><span class="chip">Excel</span><span class="chip">Power BI</span><span class="chip">Amazon S3</span><span class="chip">AWS RDS</span><span class="chip">AWS CloudWatch</span>
+            </div>
           </div>
         </div>
+
+        <div class="tl-node reveal">
+          <div class="tl-dot">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+          </div>
+          <div class="tl-card glass" style="opacity:0.85;">
+            <span class="tl-date-badge" style="color:var(--accent);background:rgba(125,211,252,0.1);">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><circle cx="12" cy="12" r="3"/></svg>
+              Sept 2025 — Present
+            </span>
+            <div class="tl-head">
+              <div class="co-avatar" style="background:linear-gradient(135deg, var(--accent-2), var(--accent-3));">DJ</div>
+              <div>
+                <h3>M.Tech, Computer Engineering</h3>
+                <span class="t-org">SVKM's Dwarkadas J. Sanghvi College of Engineering</span>
+              </div>
+            </div>
+            <p class="project-desc">Currently pursuing a Master's degree while applying coursework directly to applied ML and data systems — CGPA 9.27/10 so far.</p>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="reveal" style="margin-top:40px;text-align:center;">
+        <a class="btn btn-ghost" href="about.html">
+          See education &amp; certifications
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        </a>
       </div>
     </div>
   </section>
@@ -79,6 +123,8 @@
   </div>
 </footer>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="assets/js/three-bg.js"></script>
 <script src="assets/js/main.js"></script>
 </body>
 </html>

@@ -12,6 +12,7 @@
 </head>
 <body>
 
+<canvas id="three-canvas"></canvas>
 <div class="bg-glow"></div>
 <div class="noise"></div>
 
@@ -55,93 +56,14 @@
 
   <section style="padding-top:10px;">
     <div class="wrap">
-      <div class="projects-grid">
-
-        <a class="project-card glass reveal" href="https://github.com/aayushi-29/RBI" target="_blank" rel="noopener">
-          <div class="project-top">
-            <h3>RBI</h3>
-            <span class="project-badge">Updated 6 min ago</span>
-          </div>
-          <div class="project-lang"><span class="dot2" style="background:#3572A5;"></span>Python</div>
-          <div class="project-foot">
-            <span class="project-updated">Public repository</span>
-            <span class="project-view">View repo
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
-            </span>
-          </div>
-        </a>
-
-        <a class="project-card glass reveal" href="https://github.com/aayushi-29/FM-ERP" target="_blank" rel="noopener">
-          <div class="project-top">
-            <h3>FM-ERP</h3>
-            <span class="project-badge">Updated 3 hrs ago</span>
-          </div>
-          <div class="project-lang"><span class="dot2" style="background:#3178c6;"></span>TypeScript</div>
-          <div class="project-foot">
-            <span class="project-updated">Public repository</span>
-            <span class="project-view">View repo
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
-            </span>
-          </div>
-        </a>
-
-        <a class="project-card glass reveal" href="https://github.com/aayushi-29/RegTech-Copilot" target="_blank" rel="noopener">
-          <div class="project-top">
-            <h3>RegTech-Copilot</h3>
-            <span class="project-badge">Updated Nov 2025</span>
-          </div>
-          <p class="project-desc" style="font-size:13px;">AI-powered compliance assistant — OCR pipeline extracting requirements from GST, RBI &amp; SEBI circulars.</p>
-          <div class="project-lang"><span class="dot2" style="background:#f1e05a;"></span>JavaScript</div>
-          <div class="project-foot">
-            <span class="project-updated">Public repository</span>
-            <span class="project-view">View repo
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
-            </span>
-          </div>
-        </a>
-
-        <a class="project-card glass reveal" href="https://github.com/aayushi-29/foodmonk-erp" target="_blank" rel="noopener">
-          <div class="project-top">
-            <h3>foodmonk-erp</h3>
-            <span class="project-badge">Updated Jul 2025</span>
-          </div>
-          <div class="project-lang"><span class="dot2" style="background:#3178c6;"></span>TypeScript</div>
-          <div class="project-foot">
-            <span class="project-updated">Public repository</span>
-            <span class="project-view">View repo
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
-            </span>
-          </div>
-        </a>
-
-        <a class="project-card glass reveal" href="https://github.com/aayushi-29/RegTech-Copilot2" target="_blank" rel="noopener">
-          <div class="project-top">
-            <h3>RegTech-Copilot2</h3>
-            <span class="project-badge">Updated Jun 2025</span>
-          </div>
-          <div class="project-lang"><span class="dot2" style="background:#f1e05a;"></span>JavaScript</div>
-          <div class="project-foot">
-            <span class="project-updated">Public repository</span>
-            <span class="project-view">View repo
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
-            </span>
-          </div>
-        </a>
-
-        <a class="project-card glass reveal" href="https://github.com/aayushi-29/Hallucination_Detection" target="_blank" rel="noopener">
-          <div class="project-top">
-            <h3>Hallucination_Detection</h3>
-            <span class="project-badge">Updated Jun 2025</span>
-          </div>
-          <div class="project-lang"><span class="dot2" style="background:#3572A5;"></span>Python</div>
-          <div class="project-foot">
-            <span class="project-updated">Public repository</span>
-            <span class="project-view">View repo
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
-            </span>
-          </div>
-        </a>
-
+      <div class="projects-grid" id="ghProjectsGrid">
+        <!-- Live-loaded from the GitHub API by assets/js/projects.js. Skeletons shown until it resolves. -->
+        <div class="project-card glass skeleton"><div class="sk-line" style="width:50%;height:18px;"></div><div class="sk-line" style="width:90%;"></div><div class="sk-line" style="width:70%;"></div><div class="sk-line" style="width:40%;margin-top:auto;"></div></div>
+        <div class="project-card glass skeleton"><div class="sk-line" style="width:55%;height:18px;"></div><div class="sk-line" style="width:85%;"></div><div class="sk-line" style="width:65%;"></div><div class="sk-line" style="width:40%;margin-top:auto;"></div></div>
+        <div class="project-card glass skeleton"><div class="sk-line" style="width:45%;height:18px;"></div><div class="sk-line" style="width:95%;"></div><div class="sk-line" style="width:60%;"></div><div class="sk-line" style="width:40%;margin-top:auto;"></div></div>
+        <div class="project-card glass skeleton"><div class="sk-line" style="width:60%;height:18px;"></div><div class="sk-line" style="width:80%;"></div><div class="sk-line" style="width:55%;"></div><div class="sk-line" style="width:40%;margin-top:auto;"></div></div>
+        <div class="project-card glass skeleton"><div class="sk-line" style="width:50%;height:18px;"></div><div class="sk-line" style="width:90%;"></div><div class="sk-line" style="width:70%;"></div><div class="sk-line" style="width:40%;margin-top:auto;"></div></div>
+        <div class="project-card glass skeleton"><div class="sk-line" style="width:55%;height:18px;"></div><div class="sk-line" style="width:85%;"></div><div class="sk-line" style="width:65%;"></div><div class="sk-line" style="width:40%;margin-top:auto;"></div></div>
       </div>
 
       <div class="reveal" style="margin-top:28px;text-align:center;">
@@ -206,6 +128,9 @@
   </div>
 </footer>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="assets/js/three-bg.js"></script>
 <script src="assets/js/main.js"></script>
+<script src="assets/js/projects.js"></script>
 </body>
 </html>
