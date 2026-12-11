@@ -1,0 +1,706 @@
+/* ============================================================
+   AAYUSHI CITY — a drivable, GTA-style 3D portfolio.
+   Everything (city, car, lighting, sound) is generated procedurally
+   in code — no external model/audio files, so it stays small,
+   fast and license-clean.
+   ============================================================ */
+(function () {
+  if (!window.THREE) {
+    document.getElementById('loadingMessage').textContent =
+      '3D engine failed to load — check your connection, or use Skip to resume.';
+    return;
+  }
+
+  // ---------------------------------------------------------------
+  // Zone / section definitions — the actual portfolio content lives
+  // here. Each zone is one building in the city.
+  // ---------------------------------------------------------------
+  var ZONES = [
+    {
+      id: 'about', num: '01', label: 'ABOUT', color: 0x7dd3fc,
+      angle: -90, panelTitle: 'About Aayushi',
+      html:
+        '<p>I\'m a <b>Data Analyst and AI Developer</b> with hands-on experience across Python, SQL, Power BI, Machine Learning and NLP — data cleaning, EDA, feature engineering, dashboards, and end-to-end ML systems.</p>' +
+        '<p>I\'ve shipped projects with Pandas, Scikit-learn, FastAPI, LangChain and Power BI, with a consistent focus on measurable performance improvements, not just notebook demos.</p>' +
+        '<div class="panel-tags">' +
+        '<span class="ptag">Data &amp; Analytics</span><span class="ptag">ML &amp; NLP</span><span class="ptag">Applied AI Systems</span><span class="ptag">Cloud &amp; Infra</span>' +
+        '</div>' +
+        '<a class="panel-link" href="about.html">Full about page →</a>'
+    },
+    {
+      id: 'skills', num: '02', label: 'SKILLS', color: 0xa78bfa,
+      angle: -18, panelTitle: 'Toolkit',
+      html:
+        '<div class="panel-skill-grid">' +
+          '<div><h4>Languages</h4><div class="ptag-row"><span class="ptag">Python</span><span class="ptag">SQL</span><span class="ptag">JavaScript</span></div></div>' +
+          '<div><h4>ML &amp; AI</h4><div class="ptag-row"><span class="ptag">Machine Learning</span><span class="ptag">NLP</span><span class="ptag">LLMs</span><span class="ptag">RAG</span></div></div>' +
+          '<div><h4>Frameworks</h4><div class="ptag-row"><span class="ptag">FastAPI</span><span class="ptag">LangChain</span><span class="ptag">REST API</span><span class="ptag">Git</span></div></div>' +
+          '<div><h4>Data &amp; Cloud</h4><div class="ptag-row"><span class="ptag">Power BI</span><span class="ptag">ETL</span><span class="ptag">AWS</span><span class="ptag">S3 / RDS</span></div></div>' +
+        '</div>' +
+        '<a class="panel-link" href="skills.html">Full skills page →</a>'
+    },
+    {
+      id: 'projects', num: '03', label: 'PROJECTS', color: 0x34d399,
+      angle: 54, panelTitle: 'Selected Work',
+      html:
+        '<div class="panel-project"><h4>TruthLens AI</h4><p>Real-time multilingual misinformation detection — Logistic Regression, TF-IDF &amp; FAISS, <b>96.89%</b> semantic retrieval accuracy across 700+ records, shipped as a Streamlit dashboard with XAI.</p></div>' +
+        '<div class="panel-project"><h4>RegTech Copilot</h4><p>AI compliance assistant — OCR pipeline extracting requirements from <b>50+</b> GST/RBI/SEBI circulars, with Google Calendar–synced task scheduling.</p></div>' +
+        '<a class="panel-link" href="projects.html">Full projects page + live GitHub feed →</a>'
+    },
+    {
+      id: 'experience', num: '04', label: 'EXPERIENCE', color: 0xfb923c,
+      angle: 126, panelTitle: 'Experience',
+      html:
+        '<div class="panel-project"><h4>Data Analyst Intern — Food Monk Innovations</h4><span class="panel-sub">Jan 2026 – Apr 2026 · Pune, India</span>' +
+        '<p>Analyzed client business data using SQL, Excel and Power BI to track KPIs; contributed to BI/ETL pipelines; applied AWS (S3, RDS, CloudWatch) for storage and monitoring.</p></div>' +
+        '<div class="panel-project"><h4>M.Tech, Computer Engineering</h4><span class="panel-sub">SVKM\'s Dwarkadas J. Sanghvi College · CGPA 9.27/10</span></div>' +
+        '<a class="panel-link" href="experience.html">Full experience page →</a>'
+    },
+    {
+      id: 'contact', num: '05', label: 'CONTACT', color: 0xf472b6,
+      angle: 198, panelTitle: 'Get In Touch',
+      html:
+        '<p>Always glad to talk data, ML systems or new ideas.</p>' +
+        '<div class="panel-contact-row">' +
+          '<a class="panel-link" href="mailto:aayushisave@gmail.com">aayushisave@gmail.com</a>' +
+          '<a class="panel-link" href="https://github.com/aayushi-29" target="_blank" rel="noopener">github.com/aayushi-29</a>' +
+          '<a class="panel-link" href="https://linkedin.com/in/aayushi-save" target="_blank" rel="noopener">LinkedIn</a>' +
+        '</div>'
+    }
+  ];
+
+  var RING_RADIUS = 72;
+  var BUILDING_RADIUS = 9;
+  var TRIGGER_RADIUS = 17;
+  var WORLD_BOUNDARY = 118;
+  var CAR_RADIUS = 1.3;
+
+  ZONES.forEach(function (z) {
+    var rad = z.angle * Math.PI / 180;
+    z.x = Math.sin(rad) * RING_RADIUS;
+    z.z = Math.cos(rad) * RING_RADIUS;
+  });
+
+  // ---------------------------------------------------------------
+  // Loading screen sequencing
+  // ---------------------------------------------------------------
+  var loadingSteps = [
+    'Paving the roads…',
+    'Raising the skyline…',
+    'Hanging neon signs…',
+    'Planting palm trees…',
+    'Tuning the engine…',
+    'Loading skills.dat…'
+  ];
+  var loadingMessageEl = document.getElementById('loadingMessage');
+  var loadingBarEl = document.getElementById('loadingBar');
+  var startBtn = document.getElementById('startBtn');
+  var loadingScreen = document.getElementById('loadingScreen');
+  var stepIndex = 0;
+
+  function runLoadingSequence() {
+    loadingMessageEl.textContent = loadingSteps[stepIndex];
+    var pct = Math.round(((stepIndex + 1) / loadingSteps.length) * 100);
+    loadingBarEl.style.width = pct + '%';
+    stepIndex++;
+    if (stepIndex < loadingSteps.length) {
+      setTimeout(runLoadingSequence, 420);
+    } else {
+      loadingMessageEl.textContent = 'Ready.';
+      startBtn.classList.add('ready');
+      startBtn.disabled = false;
+    }
+  }
+  runLoadingSequence();
+
+  // ---------------------------------------------------------------
+  // Audio — everything synthesized with WebAudio oscillators.
+  // No external/copyrighted audio files.
+  // ---------------------------------------------------------------
+  var AudioEngine = {
+    ctx: null,
+    engineOsc: null,
+    engineGain: null,
+    muted: false,
+    init: function () {
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      this.ctx = new Ctx();
+
+      var osc = this.ctx.createOscillator();
+      osc.type = 'sawtooth';
+      var filter = this.ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 500;
+      var gain = this.ctx.createGain();
+      gain.gain.value = 0;
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start();
+      this.engineOsc = osc;
+      this.engineFilter = filter;
+      this.engineGain = gain;
+    },
+    updateEngine: function (speedFrac) {
+      if (!this.ctx || this.muted) return;
+      var f = 70 + Math.abs(speedFrac) * 260;
+      this.engineOsc.frequency.setTargetAtTime(f, this.ctx.currentTime, 0.05);
+      this.engineFilter.frequency.setTargetAtTime(300 + Math.abs(speedFrac) * 1800, this.ctx.currentTime, 0.05);
+      this.engineGain.gain.setTargetAtTime(0.025 + Math.abs(speedFrac) * 0.05, this.ctx.currentTime, 0.08);
+    },
+    blip: function (freq) {
+      if (!this.ctx || this.muted) return;
+      var o = this.ctx.createOscillator();
+      var g = this.ctx.createGain();
+      o.type = 'square';
+      o.frequency.value = freq || 660;
+      g.gain.value = 0.06;
+      o.connect(g);
+      g.connect(this.ctx.destination);
+      o.start();
+      g.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + 0.18);
+      o.stop(this.ctx.currentTime + 0.2);
+    },
+    setMuted: function (m) {
+      this.muted = m;
+      if (this.engineGain) this.engineGain.gain.value = 0;
+    }
+  };
+
+  // ---------------------------------------------------------------
+  // Three.js scene setup
+  // ---------------------------------------------------------------
+  var canvas = document.getElementById('cityCanvas');
+  var scene = new THREE.Scene();
+
+  var camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 800);
+
+  var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  // Sunset gradient sky via canvas texture
+  function buildSkyTexture() {
+    var c = document.createElement('canvas');
+    c.width = 2; c.height = 256;
+    var ctx = c.getContext('2d');
+    var g = ctx.createLinearGradient(0, 0, 0, 256);
+    g.addColorStop(0, '#0b1028');
+    g.addColorStop(0.45, '#2b2250');
+    g.addColorStop(0.72, '#aa5a6e');
+    g.addColorStop(0.86, '#f0935a');
+    g.addColorStop(1, '#ffd9a0');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 2, 256);
+    var tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace || tex.colorSpace;
+    return tex;
+  }
+  scene.background = buildSkyTexture();
+  scene.fog = new THREE.FogExp2(0x2b2245, 0.0062);
+
+  // Lighting
+  var hemi = new THREE.HemisphereLight(0xffd9a0, 0x14102a, 0.75);
+  scene.add(hemi);
+  var sun = new THREE.DirectionalLight(0xffb37a, 1.15);
+  sun.position.set(-60, 45, -30);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.camera.left = -140;
+  sun.shadow.camera.right = 140;
+  sun.shadow.camera.top = 140;
+  sun.shadow.camera.bottom = -140;
+  sun.shadow.camera.far = 300;
+  scene.add(sun);
+  scene.add(new THREE.AmbientLight(0x404070, 0.35));
+
+  // Ground (asphalt) with simple lane-marking texture
+  function buildGroundTexture() {
+    var c = document.createElement('canvas');
+    c.width = 512; c.height = 512;
+    var ctx = c.getContext('2d');
+    ctx.fillStyle = '#25262c';
+    ctx.fillRect(0, 0, 512, 512);
+    ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+    ctx.lineWidth = 4;
+    ctx.setLineDash([24, 22]);
+    for (var i = 0; i < 512; i += 64) {
+      ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke();
+    }
+    var tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(24, 24);
+    return tex;
+  }
+  var ground = new THREE.Mesh(
+    new THREE.CircleGeometry(WORLD_BOUNDARY + 20, 64),
+    new THREE.MeshStandardMaterial({ map: buildGroundTexture(), roughness: 0.95 })
+  );
+  ground.rotation.x = -Math.PI / 2;
+  ground.receiveShadow = true;
+  scene.add(ground);
+
+  // Boundary ring glow (visual edge-of-world marker)
+  var boundary = new THREE.Mesh(
+    new THREE.RingGeometry(WORLD_BOUNDARY - 1, WORLD_BOUNDARY + 1, 64),
+    new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.25, side: THREE.DoubleSide })
+  );
+  boundary.rotation.x = -Math.PI / 2;
+  boundary.position.y = 0.05;
+  scene.add(boundary);
+
+  // ---------------------------------------------------------------
+  // Buildings (= zones) with a floating neon label (CSS sprite)
+  // ---------------------------------------------------------------
+  function neonSprite(text, colorHex) {
+    var c = document.createElement('canvas');
+    c.width = 512; c.height = 160;
+    var ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, 512, 160);
+    ctx.font = '700 46px "Space Grotesk", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    var colorStr = '#' + colorHex.toString(16).padStart(6, '0');
+    ctx.shadowColor = colorStr;
+    ctx.shadowBlur = 28;
+    ctx.fillStyle = colorStr;
+    ctx.fillText(text, 256, 80);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(text, 256, 80);
+    var tex = new THREE.CanvasTexture(c);
+    var mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false });
+    var sprite = new THREE.Sprite(mat);
+    sprite.scale.set(16, 5, 1);
+    return sprite;
+  }
+
+  function buildBuilding(zone) {
+    var group = new THREE.Group();
+    var height = 16 + Math.random() * 14;
+    var width = BUILDING_RADIUS * 1.6;
+
+    var bodyMat = new THREE.MeshStandardMaterial({ color: 0x1b1d2a, roughness: 0.6, metalness: 0.2 });
+    var body = new THREE.Mesh(new THREE.BoxGeometry(width, height, width), bodyMat);
+    body.position.y = height / 2;
+    body.castShadow = true;
+    body.receiveShadow = true;
+    group.add(body);
+
+    // window grid texture (emissive)
+    var wc = document.createElement('canvas');
+    wc.width = 128; wc.height = 256;
+    var wctx = wc.getContext('2d');
+    wctx.fillStyle = '#10131f';
+    wctx.fillRect(0, 0, 128, 256);
+    for (var y = 6; y < 256; y += 18) {
+      for (var x = 6; x < 128; x += 16) {
+        wctx.fillStyle = Math.random() > 0.55 ? 'rgba(255,214,140,0.95)' : 'rgba(255,255,255,0.05)';
+        wctx.fillRect(x, y, 9, 11);
+      }
+    }
+    var winTex = new THREE.CanvasTexture(wc);
+    winTex.wrapS = winTex.wrapT = THREE.RepeatWrapping;
+    var winMat = new THREE.MeshStandardMaterial({ map: winTex, emissive: 0xffd98c, emissiveMap: winTex, emissiveIntensity: 0.55, roughness: 0.8 });
+    var windows = new THREE.Mesh(new THREE.BoxGeometry(width + 0.05, height, width + 0.05), winMat);
+    windows.position.y = height / 2;
+    group.add(windows);
+
+    // rooftop sign band with zone color
+    var band = new THREE.Mesh(
+      new THREE.BoxGeometry(width + 0.4, 1.6, width + 0.4),
+      new THREE.MeshStandardMaterial({ color: zone.color, emissive: zone.color, emissiveIntensity: 0.9 })
+    );
+    band.position.y = height + 0.9;
+    group.add(band);
+
+    var label = neonSprite(zone.num + ' ' + zone.label, zone.color);
+    label.position.set(0, height + 7, 0);
+    group.add(label);
+
+    group.position.set(zone.x, 0, zone.z);
+    scene.add(group);
+    zone.mesh = group;
+    zone.collisionRadius = width * 0.62;
+  }
+  ZONES.forEach(buildBuilding);
+
+  // Decorative palm trees + street lamps scattered around (no collision — purely visual)
+  function palmTree(x, z) {
+    var g = new THREE.Group();
+    var trunk = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.18, 0.3, 5, 6),
+      new THREE.MeshStandardMaterial({ color: 0x5c4330, roughness: 0.9 })
+    );
+    trunk.position.y = 2.5;
+    trunk.castShadow = true;
+    g.add(trunk);
+    var leafMat = new THREE.MeshStandardMaterial({ color: 0x1f7a4d, roughness: 0.8 });
+    for (var i = 0; i < 6; i++) {
+      var leaf = new THREE.Mesh(new THREE.ConeGeometry(0.5, 3.4, 5), leafMat);
+      leaf.position.set(0, 5.2, 0);
+      leaf.rotation.z = Math.PI / 2.6;
+      leaf.rotation.y = (i / 6) * Math.PI * 2;
+      leaf.position.x += Math.cos((i / 6) * Math.PI * 2) * 1.1;
+      leaf.position.z += Math.sin((i / 6) * Math.PI * 2) * 1.1;
+      leaf.castShadow = true;
+      g.add(leaf);
+    }
+    g.position.set(x, 0, z);
+    scene.add(g);
+  }
+  function streetLamp(x, z) {
+    var g = new THREE.Group();
+    var pole = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.1, 0.12, 5.5, 6),
+      new THREE.MeshStandardMaterial({ color: 0x222634 })
+    );
+    pole.position.y = 2.75;
+    g.add(pole);
+    var bulb = new THREE.Mesh(
+      new THREE.SphereGeometry(0.28, 10, 10),
+      new THREE.MeshStandardMaterial({ color: 0xffe3a3, emissive: 0xffe3a3, emissiveIntensity: 1.4 })
+    );
+    bulb.position.y = 5.5;
+    g.add(bulb);
+    g.position.set(x, 0, z);
+    scene.add(g);
+  }
+  for (var i = 0; i < 26; i++) {
+    var a = Math.random() * Math.PI * 2;
+    var r = 30 + Math.random() * 80;
+    var px = Math.sin(a) * r, pz = Math.cos(a) * r;
+    // keep clear of buildings
+    var tooClose = ZONES.some(function (z) { return Math.hypot(px - z.x, pz - z.z) < 16; });
+    if (tooClose) continue;
+    if (Math.random() > 0.5) palmTree(px, pz); else streetLamp(px, pz);
+  }
+
+  // ---------------------------------------------------------------
+  // Car
+  // ---------------------------------------------------------------
+  function buildCar() {
+    var car = new THREE.Group();
+
+    var bodyMat = new THREE.MeshStandardMaterial({ color: 0xff5a5f, metalness: 0.5, roughness: 0.35 });
+    var body = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.6, 4), bodyMat);
+    body.position.y = 0.6;
+    body.castShadow = true;
+    car.add(body);
+
+    var cabin = new THREE.Mesh(
+      new THREE.BoxGeometry(1.7, 0.55, 2),
+      new THREE.MeshStandardMaterial({ color: 0x161a24, metalness: 0.3, roughness: 0.2 })
+    );
+    cabin.position.set(0, 1.08, -0.2);
+    cabin.castShadow = true;
+    car.add(cabin);
+
+    var wheelGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.4, 14);
+    var wheelMat = new THREE.MeshStandardMaterial({ color: 0x0c0c0f, roughness: 0.9 });
+    var wheelPositions = [
+      [-1.02, 0.42, 1.25], [1.02, 0.42, 1.25],
+      [-1.02, 0.42, -1.25], [1.02, 0.42, -1.25]
+    ];
+    var wheels = wheelPositions.map(function (p) {
+      var w = new THREE.Mesh(wheelGeo, wheelMat);
+      w.rotation.z = Math.PI / 2;
+      w.position.set(p[0], p[1], p[2]);
+      w.castShadow = true;
+      car.add(w);
+      return w;
+    });
+
+    var tailMat = new THREE.MeshStandardMaterial({ color: 0xff2d3d, emissive: 0xff2d3d, emissiveIntensity: 1.3 });
+    [[-0.8, 0.65, 2.02], [0.8, 0.65, 2.02]].forEach(function (p) {
+      var t = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.18, 0.08), tailMat);
+      t.position.set(p[0], p[1], p[2]);
+      car.add(t);
+    });
+
+    var headMat = new THREE.MeshStandardMaterial({ color: 0xfff3cf, emissive: 0xfff3cf, emissiveIntensity: 1.1 });
+    [[-0.8, 0.65, -2.02], [0.8, 0.65, -2.02]].forEach(function (p) {
+      var h = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.18, 0.08), headMat);
+      h.position.set(p[0], p[1], p[2]);
+      car.add(h);
+    });
+
+    var headlight = new THREE.SpotLight(0xfff3cf, 1.6, 40, Math.PI / 6, 0.5, 1.2);
+    headlight.position.set(0, 1, -2);
+    headlight.target.position.set(0, 0, -14);
+    car.add(headlight);
+    car.add(headlight.target);
+
+    car.wheels = wheels;
+    car.position.set(0, 0, RING_RADIUS + 20);
+    scene.add(car);
+    return car;
+  }
+  var car = buildCar();
+
+  var carState = {
+    speed: 0,
+    heading: Math.PI,
+    maxSpeed: 30,
+    accel: 20,
+    brakeDecel: 32,
+    friction: 11,
+    turnRate: 2.3
+  };
+
+  // ---------------------------------------------------------------
+  // Input
+  // ---------------------------------------------------------------
+  var input = { forward: false, back: false, left: false, right: false };
+
+  window.addEventListener('keydown', function (e) {
+    switch (e.key) {
+      case 'ArrowUp': case 'w': case 'W': input.forward = true; break;
+      case 'ArrowDown': case 's': case 'S': input.back = true; break;
+      case 'ArrowLeft': case 'a': case 'A': input.left = true; break;
+      case 'ArrowRight': case 'd': case 'D': input.right = true; break;
+      case 'e': case 'E': case 'Enter': tryOpenActiveZone(); break;
+      case 'Escape': closePanel(); break;
+    }
+  });
+  window.addEventListener('keyup', function (e) {
+    switch (e.key) {
+      case 'ArrowUp': case 'w': case 'W': input.forward = false; break;
+      case 'ArrowDown': case 's': case 'S': input.back = false; break;
+      case 'ArrowLeft': case 'a': case 'A': input.left = false; break;
+      case 'ArrowRight': case 'd': case 'D': input.right = false; break;
+    }
+  });
+
+  // Touch controls
+  function bindHold(id, flagSetter) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    var set = function (v) { return function (ev) { ev.preventDefault(); flagSetter(v); }; };
+    el.addEventListener('touchstart', set(true), { passive: false });
+    el.addEventListener('touchend', set(false), { passive: false });
+    el.addEventListener('touchcancel', set(false), { passive: false });
+    el.addEventListener('mousedown', set(true));
+    el.addEventListener('mouseup', set(false));
+    el.addEventListener('mouseleave', set(false));
+  }
+  bindHold('touchUp', function (v) { input.forward = v; });
+  bindHold('touchDown', function (v) { input.back = v; });
+  bindHold('touchLeft', function (v) { input.left = v; });
+  bindHold('touchRight', function (v) { input.right = v; });
+
+  // ---------------------------------------------------------------
+  // Zones / panel logic
+  // ---------------------------------------------------------------
+  var activeZone = null;
+  var enteredZones = {};
+  var panelOpen = false;
+  var prompt = document.getElementById('zonePrompt');
+  var banner = document.getElementById('zoneBanner');
+  var panel = document.getElementById('zonePanel');
+  var panelTitleEl = document.getElementById('panelTitle');
+  var panelBodyEl = document.getElementById('panelBody');
+  var closePanelBtn = document.getElementById('closePanelBtn');
+
+  function showBanner(zone) {
+    banner.innerHTML = '<span class="banner-num">' + zone.num + '</span><span class="banner-label">' + zone.label + '</span>';
+    banner.classList.remove('play');
+    void banner.offsetWidth;
+    banner.classList.add('play');
+    AudioEngine.blip(520);
+  }
+
+  function updateZones() {
+    if (panelOpen) return;
+    var nearest = null, nearestDist = Infinity;
+    ZONES.forEach(function (z) {
+      var d = Math.hypot(car.position.x - z.x, car.position.z - z.z);
+      if (d < TRIGGER_RADIUS && d < nearestDist) { nearest = z; nearestDist = d; }
+      if (d >= TRIGGER_RADIUS + 4 && enteredZones[z.id]) enteredZones[z.id] = false;
+    });
+    activeZone = nearest;
+    if (nearest) {
+      prompt.style.display = 'block';
+      prompt.textContent = 'Press E — View ' + nearest.label;
+      if (!enteredZones[nearest.id]) {
+        enteredZones[nearest.id] = true;
+        showBanner(nearest);
+      }
+    } else {
+      prompt.style.display = 'none';
+    }
+  }
+
+  function tryOpenActiveZone() {
+    if (!activeZone || panelOpen) return;
+    panelTitleEl.textContent = activeZone.panelTitle;
+    panelBodyEl.innerHTML = activeZone.html;
+    panel.style.setProperty('--accent-rgb', hexToRgbStr(activeZone.color));
+    panel.classList.add('open');
+    panelOpen = true;
+    AudioEngine.blip(780);
+  }
+  function closePanel() {
+    if (!panelOpen) return;
+    panel.classList.remove('open');
+    panelOpen = false;
+  }
+  closePanelBtn.addEventListener('click', closePanel);
+  panel.addEventListener('click', function (e) { if (e.target === panel) closePanel(); });
+
+  function hexToRgbStr(hex) {
+    var r = (hex >> 16) & 255, g = (hex >> 8) & 255, b = hex & 255;
+    return r + ',' + g + ',' + b;
+  }
+
+  // ---------------------------------------------------------------
+  // Radar HUD
+  // ---------------------------------------------------------------
+  var radarDotsEl = document.getElementById('radarDots');
+  var radarDots = ZONES.map(function (z) {
+    var dot = document.createElement('div');
+    dot.className = 'radar-dot';
+    dot.style.background = '#' + z.color.toString(16).padStart(6, '0');
+    radarDotsEl.appendChild(dot);
+    return dot;
+  });
+  var RADAR_RANGE = 130;
+  function updateRadar() {
+    ZONES.forEach(function (z, i) {
+      var dx = z.x - car.position.x, dz = z.z - car.position.z;
+      // rotate into car-space so "up" on radar = forward
+      var cosH = Math.cos(-carState.heading), sinH = Math.sin(-carState.heading);
+      var rx = dx * cosH - dz * sinH;
+      var rz = dx * sinH + dz * cosH;
+      var dist = Math.min(Math.hypot(rx, rz), RADAR_RANGE);
+      var scale = 42 / RADAR_RANGE;
+      var px = rx * scale, py = rz * scale;
+      radarDots[i].style.transform = 'translate(' + px + 'px,' + py + 'px)';
+    });
+  }
+
+  // ---------------------------------------------------------------
+  // Camera follow
+  // ---------------------------------------------------------------
+  var camOffset = new THREE.Vector3(0, 5.2, 10.5);
+  var camTargetPos = new THREE.Vector3();
+  var camLookAt = new THREE.Vector3();
+
+  function updateCamera() {
+    var forward = new THREE.Vector3(Math.sin(carState.heading), 0, Math.cos(carState.heading));
+    var desired = car.position.clone().sub(forward.clone().multiplyScalar(camOffset.z)).add(new THREE.Vector3(0, camOffset.y, 0));
+    camTargetPos.lerp(desired, 0.08);
+    camera.position.copy(camTargetPos);
+    camLookAt.lerp(car.position.clone().add(new THREE.Vector3(0, 1.2, 0)), 0.15);
+    camera.lookAt(camLookAt);
+  }
+
+  // ---------------------------------------------------------------
+  // Physics update
+  // ---------------------------------------------------------------
+  var speedoEl = document.getElementById('speedoValue');
+
+  function updateCar(dt) {
+    if (panelOpen) { carState.speed *= 0.9; return; }
+
+    if (input.forward) carState.speed += carState.accel * dt;
+    else if (input.back) carState.speed -= carState.brakeDecel * dt;
+    else {
+      var f = carState.friction * dt;
+      if (carState.speed > 0) carState.speed = Math.max(0, carState.speed - f);
+      else carState.speed = Math.min(0, carState.speed + f);
+    }
+    carState.speed = Math.max(-carState.maxSpeed * 0.5, Math.min(carState.maxSpeed, carState.speed));
+
+    var speedFrac = carState.speed / carState.maxSpeed;
+    var turnInput = (input.left ? 1 : 0) - (input.right ? 1 : 0);
+    var speedSteerFactor = Math.max(0.2, Math.min(1, Math.abs(speedFrac) * 1.6));
+    var dir = carState.speed < 0 ? -1 : 1;
+    carState.heading += turnInput * carState.turnRate * dt * speedSteerFactor * dir;
+
+    var forward = new THREE.Vector3(Math.sin(carState.heading), 0, Math.cos(carState.heading));
+    var newPos = car.position.clone().add(forward.multiplyScalar(carState.speed * dt));
+
+    // Building collisions
+    ZONES.forEach(function (z) {
+      var dx = newPos.x - z.x, dz = newPos.z - z.z;
+      var d = Math.hypot(dx, dz);
+      var minD = z.collisionRadius + CAR_RADIUS;
+      if (d < minD && d > 0.0001) {
+        var nx = dx / d, nz = dz / d;
+        newPos.x = z.x + nx * minD;
+        newPos.z = z.z + nz * minD;
+        carState.speed *= 0.25;
+      }
+    });
+
+    // World boundary
+    var distFromCenter = Math.hypot(newPos.x, newPos.z);
+    if (distFromCenter > WORLD_BOUNDARY - CAR_RADIUS) {
+      var scale = (WORLD_BOUNDARY - CAR_RADIUS) / distFromCenter;
+      newPos.x *= scale; newPos.z *= scale;
+      carState.speed *= 0.3;
+    }
+
+    car.position.copy(newPos);
+    car.position.y = 0;
+    car.rotation.y = carState.heading;
+
+    car.wheels.forEach(function (w) { w.rotation.x -= carState.speed * dt * 1.4; });
+
+    AudioEngine.updateEngine(speedFrac);
+    speedoEl.textContent = Math.round(Math.abs(carState.speed) * 4.2);
+  }
+
+  // ---------------------------------------------------------------
+  // Resize
+  // ---------------------------------------------------------------
+  window.addEventListener('resize', function () {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  // ---------------------------------------------------------------
+  // Main loop
+  // ---------------------------------------------------------------
+  var clock = new THREE.Clock();
+  var running = false;
+
+  function animate() {
+    requestAnimationFrame(animate);
+    if (!running) { renderer.render(scene, camera); return; }
+    var dt = Math.min(clock.getDelta(), 0.05);
+    updateCar(dt);
+    updateZones();
+    updateRadar();
+    updateCamera();
+    renderer.render(scene, camera);
+  }
+  animate();
+
+  // ---------------------------------------------------------------
+  // Start button — unlocks audio (user gesture) and begins the drive
+  // ---------------------------------------------------------------
+  startBtn.addEventListener('click', function () {
+    if (startBtn.disabled) return;
+    AudioEngine.init();
+    loadingScreen.classList.add('hide');
+    document.getElementById('hud').classList.add('visible');
+    setTimeout(function () { loadingScreen.style.display = 'none'; }, 700);
+    running = true;
+    AudioEngine.blip(880);
+  });
+
+  // Mute toggle
+  var muteBtn = document.getElementById('muteBtn');
+  muteBtn.addEventListener('click', function () {
+    var m = !AudioEngine.muted;
+    AudioEngine.setMuted(m);
+    muteBtn.textContent = m ? '🔇' : '🔊';
+  });
+})();

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Aayushi City — An Interactive 3D Portfolio</title>
+<meta name="description" content="Drive through Aayushi Save's interactive 3D portfolio city — explore About, Skills, Projects, Experience and Contact as landmarks.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/city.css">
+</head>
+<body>
+
+<canvas id="cityCanvas"></canvas>
+
+<!-- ============ LOADING / TITLE SCREEN ============ -->
+<div id="loadingScreen">
+  <h1 class="city-title">AAYUSHI CITY</h1>
+  <p class="city-subtitle">An interactive 3D portfolio</p>
+
+  <div class="loading-bar-track"><div id="loadingBar"></div></div>
+  <p id="loadingMessage">Booting engine…</p>
+
+  <button id="startBtn" disabled>▶ START DRIVING</button>
+
+  <div class="controls-hint">
+    <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows to drive</span>
+    <span><kbd>E</kbd> to explore a building</span>
+    <span><kbd>Esc</kbd> to close a panel</span>
+  </div>
+
+  <a class="skip-link" href="index.html">Prefer the quick version? Skip straight to the resume site →</a>
+</div>
+
+<!-- ============ HUD ============ -->
+<div id="hud">
+  <div class="hud-top-left">
+    <div class="speedo"><span id="speedoValue">0</span><div class="speedo-unit">KM/H</div></div>
+    <div class="radar"><div class="radar-car"></div><div id="radarDots"></div></div>
+  </div>
+
+  <div class="hud-top-right">
+    <button class="icon-btn" id="muteBtn" title="Mute / unmute">🔊</button>
+    <a class="skip-btn" href="index.html"><span>Skip to resume site</span> →</a>
+  </div>
+
+  <div id="zoneBanner"></div>
+  <div id="zonePrompt"></div>
+
+  <div class="controls-footer">
+    <span><kbd>W A S D</kbd> drive</span>
+    <span><kbd>E</kbd> explore</span>
+    <span><kbd>Esc</kbd> close</span>
+  </div>
+
+  <div id="touchControls">
+    <div class="touch-pad">
+      <div class="touch-btn" id="touchLeft">◀</div>
+      <div class="touch-btn" id="touchRight">▶</div>
+    </div>
+    <div class="touch-pad">
+      <div class="touch-btn" id="touchDown">▼</div>
+      <div class="touch-btn" id="touchUp">▲</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ ZONE CONTENT PANEL ============ -->
+<div id="zonePanel">
+  <div class="panel-card">
+    <div class="panel-head">
+      <h2 id="panelTitle">Section</h2>
+      <button id="closePanelBtn" aria-label="Close">✕</button>
+    </div>
+    <div class="panel-body" id="panelBody"></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="assets/js/city-game.js"></script>
+</body>
+</html>
