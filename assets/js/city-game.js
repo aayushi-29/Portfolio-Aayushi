@@ -884,9 +884,9 @@
       composer.addPass(new THREE.RenderPass(scene, camera));
       var bloom = new THREE.UnrealBloomPass(
         new THREE.Vector2(window.innerWidth, window.innerHeight),
-        isMobile ? 0.55 : 0.85,
-        0.45,
-        0.18
+        isMobile ? 0.28 : 0.42,
+        0.3,
+        0.86
       );
       composer.addPass(bloom);
     }
