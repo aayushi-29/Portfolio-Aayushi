@@ -17,7 +17,7 @@
   // ---------------------------------------------------------------
   var ZONES = [
     {
-      id: 'about', num: '01', label: 'ABOUT', color: 0x7dd3fc,
+      id: 'about', num: '01', label: 'ABOUT', color: 0x7dd3fc, kind: 'campus',
       buildingName: 'DATA LAB', sub: 'Who’s building this city',
       angle: -90, panelTitle: 'About Aayushi',
       html:
@@ -29,7 +29,7 @@
         '<a class="panel-link" href="about.html">Full about page →</a>'
     },
     {
-      id: 'skills', num: '02', label: 'SKILLS', color: 0xa78bfa,
+      id: 'skills', num: '02', label: 'SKILLS', color: 0xa78bfa, kind: 'towers',
       buildingName: 'TOOLKIT TOWER', sub: 'Languages, ML, cloud & data tools',
       angle: -18, panelTitle: 'Toolkit',
       html:
@@ -42,7 +42,7 @@
         '<a class="panel-link" href="skills.html">Full skills page →</a>'
     },
     {
-      id: 'projects', num: '03', label: 'PROJECTS', color: 0x34d399,
+      id: 'projects', num: '03', label: 'PROJECTS', color: 0x34d399, kind: 'boulevard',
       buildingName: 'TECHNICAL HUB', sub: 'TruthLens AI · RegTech Copilot',
       angle: 54, panelTitle: 'Selected Work',
       html:
@@ -52,7 +52,7 @@
       projectTags: ['TruthLens AI', 'RegTech Copilot']
     },
     {
-      id: 'experience', num: '04', label: 'EXPERIENCE', color: 0xfb923c,
+      id: 'experience', num: '04', label: 'EXPERIENCE', color: 0xfb923c, kind: 'office',
       buildingName: 'CAREER DECK', sub: 'Food Monk Innovations · M.Tech · 9.27 CGPA',
       angle: 126, panelTitle: 'Experience',
       html:
@@ -62,7 +62,7 @@
         '<a class="panel-link" href="experience.html">Full experience page →</a>'
     },
     {
-      id: 'contact', num: '05', label: 'CONTACT', color: 0xf472b6,
+      id: 'contact', num: '05', label: 'CONTACT', color: 0xf472b6, kind: 'garage',
       buildingName: 'COMMS TOWER', sub: 'Email · GitHub · LinkedIn',
       angle: 198, panelTitle: 'Get In Touch',
       html:
@@ -422,13 +422,166 @@
     tagLabel.position.set(0, height + 6.3, 0);
     group.add(tagLabel);
 
+    decorateByKind(zone, group, height, width);
+
     group.position.set(zone.x, 0, zone.z);
     scene.add(group);
     zone.mesh = group;
     zone.collisionRadius = width * 0.62;
     zone.height = height;
   }
+
+  // Per-district silhouette variation — "make the city feel designed"
+  // rather than five identical boxes with different labels.
+  function decorateByKind(zone, group, height, width) {
+    if (zone.kind === 'campus') {
+      // a low, wide plaza step at the base — reads as a campus entrance
+      var plaza = new THREE.Mesh(
+        new THREE.CylinderGeometry(width * 1.15, width * 1.25, 0.6, 24),
+        new THREE.MeshStandardMaterial({ color: 0x1a1c28, roughness: 0.85 })
+      );
+      plaza.position.y = 0.3;
+      plaza.receiveShadow = true;
+      group.add(plaza);
+      // a lower annex building beside the tower
+      var annex = new THREE.Mesh(
+        new THREE.BoxGeometry(width * 0.9, height * 0.3, width * 0.7),
+        new THREE.MeshStandardMaterial({ color: 0x1b1d2a, roughness: 0.6, metalness: 0.2 })
+      );
+      annex.position.set(width * 1.05, height * 0.15, 0);
+      annex.castShadow = true;
+      group.add(annex);
+    } else if (zone.kind === 'towers') {
+      // satellite towers of varied height, a tech-district skyline cluster
+      [[-width * 0.95, 0.55, -width * 0.35], [width * 0.85, 0.72, width * 0.5]].forEach(function (p) {
+        var h2 = height * p[1];
+        var sat = new THREE.Mesh(
+          new THREE.BoxGeometry(width * 0.4, h2, width * 0.4),
+          new THREE.MeshStandardMaterial({ color: 0x191b26, roughness: 0.5, metalness: 0.3, emissive: zone.color, emissiveIntensity: 0.08 })
+        );
+        sat.position.set(p[0], h2 / 2, p[2]);
+        sat.castShadow = true;
+        group.add(sat);
+      });
+    } else if (zone.kind === 'boulevard') {
+      // short monument pillars flanking the building, boulevard-landmark feel
+      [-1, 1].forEach(function (side) {
+        var pillar = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.6, 0.7, 7, 8),
+          new THREE.MeshStandardMaterial({ color: zone.color, emissive: zone.color, emissiveIntensity: 0.6 })
+        );
+        pillar.position.set(side * (width * 0.95 + 2), 3.5, width * 0.6);
+        group.add(pillar);
+      });
+    } else if (zone.kind === 'office') {
+      // a secondary lower wing to read as an office complex, plus a flagpole
+      var wing = new THREE.Mesh(
+        new THREE.BoxGeometry(width * 0.75, height * 0.45, width * 0.95),
+        new THREE.MeshStandardMaterial({ color: 0x1c1e2b, roughness: 0.65, metalness: 0.15 })
+      );
+      wing.position.set(-width * 0.9, height * 0.225, 0);
+      wing.castShadow = true;
+      group.add(wing);
+    } else if (zone.kind === 'garage') {
+      // a lower garage/rollup-door structure in front — the "contact garage" from the guide
+      var doorW = width * 0.95;
+      var doorMat = new THREE.MeshStandardMaterial({ color: 0x23252f, roughness: 0.7, metalness: 0.25 });
+      var doorBuilding = new THREE.Mesh(new THREE.BoxGeometry(doorW, 5.5, width * 0.9), doorMat);
+      doorBuilding.position.set(0, 2.75, width * 0.95);
+      doorBuilding.castShadow = true;
+      group.add(doorBuilding);
+      // rolling-door slats texture
+      var dc = document.createElement('canvas');
+      dc.width = 128; dc.height = 64;
+      var dctx = dc.getContext('2d');
+      dctx.fillStyle = '#2a2c38'; dctx.fillRect(0, 0, 128, 64);
+      dctx.strokeStyle = 'rgba(0,0,0,0.35)'; dctx.lineWidth = 3;
+      for (var dy = 0; dy < 64; dy += 8) { dctx.beginPath(); dctx.moveTo(0, dy); dctx.lineTo(128, dy); dctx.stroke(); }
+      var doorTex = new THREE.CanvasTexture(dc);
+      var doorPanel = new THREE.Mesh(
+        new THREE.BoxGeometry(doorW * 0.7, 3.4, 0.2),
+        new THREE.MeshStandardMaterial({ map: doorTex, emissive: zone.color, emissiveIntensity: 0.12 })
+      );
+      doorPanel.position.set(0, 1.9, width * 0.95 + width * 0.45 + 0.1);
+      group.add(doorPanel);
+    }
+  }
   ZONES.forEach(buildBuilding);
+
+  // ---------------------------------------------------------------
+  // Road-surface typography — painted district callouts on the
+  // asphalt itself, as the reel's "world is the interface" style.
+  // ---------------------------------------------------------------
+  function roadLabel(text, colorHex) {
+    var c = document.createElement('canvas');
+    c.width = 1024; c.height = 256;
+    var ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, 1024, 256);
+    ctx.font = '700 150px "Space Grotesk", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    var colorStr = '#' + colorHex.toString(16).padStart(6, '0');
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    ctx.fillText(text, 512, 128);
+    var tex = new THREE.CanvasTexture(c);
+    var plane = new THREE.Mesh(
+      new THREE.PlaneGeometry(22, 5.5),
+      new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.55, depthWrite: false })
+    );
+    plane.rotation.x = -Math.PI / 2;
+    plane.position.y = 0.02;
+    return plane;
+  }
+  ZONES.forEach(function (z) {
+    var dirX = z.x / RING_RADIUS, dirZ = z.z / RING_RADIUS;
+    var label = roadLabel('→ ' + z.label, z.color);
+    var labelDist = RING_RADIUS * 0.52;
+    label.position.x = dirX * labelDist;
+    label.position.z = dirZ * labelDist;
+    label.rotation.z = Math.atan2(dirX, dirZ);
+    scene.add(label);
+  });
+
+  // A billboard on the Projects boulevard calling out a headline stat —
+  // the guide's "billboard for a project title / one short statement".
+  (function buildBillboard() {
+    var projZone = ZONES.filter(function (z) { return z.id === 'projects'; })[0];
+    if (!projZone) return;
+    var frameMat = new THREE.MeshStandardMaterial({ color: 0x14151e, roughness: 0.7 });
+    var postGeo = new THREE.CylinderGeometry(0.25, 0.25, 8, 6);
+    var dirX = projZone.x / RING_RADIUS, dirZ = projZone.z / RING_RADIUS;
+    var bx = projZone.x - dirX * (BUILDING_RADIUS * 2.6);
+    var bz = projZone.z - dirZ * (BUILDING_RADIUS * 2.6);
+    [-3.2, 3.2].forEach(function (off) {
+      var post = new THREE.Mesh(postGeo, frameMat);
+      post.position.set(bx + off, 4, bz);
+      scene.add(post);
+    });
+    var boardTex = (function () {
+      var c = document.createElement('canvas');
+      c.width = 640; c.height = 220;
+      var ctx = c.getContext('2d');
+      ctx.fillStyle = '#0d1a14'; ctx.fillRect(0, 0, 640, 220);
+      ctx.fillStyle = '#34d399';
+      ctx.font = '700 46px "Space Grotesk", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('TRUTHLENS AI', 320, 90);
+      ctx.fillStyle = '#e6fff4';
+      ctx.font = '600 28px "JetBrains Mono", monospace';
+      ctx.fillText('96.89% retrieval accuracy', 320, 150);
+      return new THREE.CanvasTexture(c);
+    })();
+    var board = new THREE.Mesh(
+      new THREE.PlaneGeometry(7.5, 2.6),
+      new THREE.MeshBasicMaterial({ map: boardTex })
+    );
+    board.position.set(bx, 6, bz + 0.05);
+    board.lookAt(0, 6, 0);
+    scene.add(board);
+    var backlight = new THREE.PointLight(0x34d399, 0.8, 14);
+    backlight.position.set(bx, 6, bz - 1);
+    scene.add(backlight);
+  })();
 
   // Floating project-name tags near the Projects building — small
   // quest-marker-style badges distinct from the big zone banner.
@@ -912,8 +1065,58 @@
     if (composer) composer.render(); else renderer.render(scene, camera);
   }
 
+  // ---------------------------------------------------------------
+  // Cinematic opening: aerial descent into the chase-cam, per the
+  // guide's "opening -> character/car reveal -> ignition" structure.
+  // Entirely a camera/light tween — no external video needed.
+  // ---------------------------------------------------------------
+  var intro = { active: false, t0: 0, duration: 3400 };
+  var introFrom = { pos: new THREE.Vector3(0, 95, RING_RADIUS + 70), look: new THREE.Vector3(0, 0, 0) };
+  var introTo = (function () {
+    var forward = new THREE.Vector3(Math.sin(carState.heading), 0, Math.cos(carState.heading));
+    var pos = car.position.clone().sub(forward.clone().multiplyScalar(camOffset.z)).add(new THREE.Vector3(0, camOffset.y, 0));
+    var look = car.position.clone().add(new THREE.Vector3(0, 1.2, 0));
+    return { pos: pos, look: look };
+  })();
+  var skipIntroBtn = document.getElementById('skipIntroBtn');
+
+  function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+
+  function startIntro() {
+    intro.active = true;
+    intro.t0 = performance.now();
+    camera.position.copy(introFrom.pos);
+    camera.lookAt(introFrom.look);
+    skipIntroBtn.classList.add('visible');
+  }
+
+  function finishIntro() {
+    if (!intro.active) return;
+    intro.active = false;
+    skipIntroBtn.classList.remove('visible');
+    camTargetPos.copy(introTo.pos);
+    camLookAt.copy(introTo.look);
+    camera.position.copy(introTo.pos);
+    camera.lookAt(introTo.look);
+    running = true;
+    AudioEngine.blip(880);
+    scheduleMissions();
+  }
+  skipIntroBtn.addEventListener('click', finishIntro);
+
+  function updateIntro() {
+    var t = Math.min(1, (performance.now() - intro.t0) / intro.duration);
+    var e = easeOutCubic(t);
+    var pos = introFrom.pos.clone().lerp(introTo.pos, e);
+    var look = introFrom.look.clone().lerp(introTo.look, e);
+    camera.position.copy(pos);
+    camera.lookAt(look);
+    if (t >= 1) finishIntro();
+  }
+
   function animate() {
     requestAnimationFrame(animate);
+    if (intro.active) { updateIntro(); render(); return; }
     if (!running) { render(); return; }
     var dt = Math.min(clock.getDelta(), 0.05);
     updateCar(dt);
@@ -926,7 +1129,8 @@
   animate();
 
   // ---------------------------------------------------------------
-  // Start button — unlocks audio (user gesture) and begins the drive
+  // Start button — unlocks audio (user gesture), plays the aerial
+  // intro, then hands control to the player.
   // ---------------------------------------------------------------
   startBtn.addEventListener('click', function () {
     if (startBtn.disabled) return;
@@ -934,9 +1138,8 @@
     loadingScreen.classList.add('hide');
     document.getElementById('hud').classList.add('visible');
     setTimeout(function () { loadingScreen.style.display = 'none'; }, 700);
-    running = true;
-    AudioEngine.blip(880);
-    scheduleMissions();
+    clock.getDelta(); // flush the idle time accumulated on the loading screen
+    startIntro();
   });
 
   // Mute toggle
