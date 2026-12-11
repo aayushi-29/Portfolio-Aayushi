@@ -18,6 +18,7 @@
   var ZONES = [
     {
       id: 'about', num: '01', label: 'ABOUT', color: 0x7dd3fc,
+      buildingName: 'DATA LAB', sub: 'Who’s building this city',
       angle: -90, panelTitle: 'About Aayushi',
       html:
         '<p>I\'m a <b>Data Analyst and AI Developer</b> with hands-on experience across Python, SQL, Power BI, Machine Learning and NLP — data cleaning, EDA, feature engineering, dashboards, and end-to-end ML systems.</p>' +
@@ -29,6 +30,7 @@
     },
     {
       id: 'skills', num: '02', label: 'SKILLS', color: 0xa78bfa,
+      buildingName: 'TOOLKIT TOWER', sub: 'Languages, ML, cloud & data tools',
       angle: -18, panelTitle: 'Toolkit',
       html:
         '<div class="panel-skill-grid">' +
@@ -41,14 +43,17 @@
     },
     {
       id: 'projects', num: '03', label: 'PROJECTS', color: 0x34d399,
+      buildingName: 'TECHNICAL HUB', sub: 'TruthLens AI · RegTech Copilot',
       angle: 54, panelTitle: 'Selected Work',
       html:
         '<div class="panel-project"><h4>TruthLens AI</h4><p>Real-time multilingual misinformation detection — Logistic Regression, TF-IDF &amp; FAISS, <b>96.89%</b> semantic retrieval accuracy across 700+ records, shipped as a Streamlit dashboard with XAI.</p></div>' +
         '<div class="panel-project"><h4>RegTech Copilot</h4><p>AI compliance assistant — OCR pipeline extracting requirements from <b>50+</b> GST/RBI/SEBI circulars, with Google Calendar–synced task scheduling.</p></div>' +
-        '<a class="panel-link" href="projects.html">Full projects page + live GitHub feed →</a>'
+        '<a class="panel-link" href="projects.html">Full projects page + live GitHub feed →</a>',
+      projectTags: ['TruthLens AI', 'RegTech Copilot']
     },
     {
       id: 'experience', num: '04', label: 'EXPERIENCE', color: 0xfb923c,
+      buildingName: 'CAREER DECK', sub: 'Food Monk Innovations · M.Tech · 9.27 CGPA',
       angle: 126, panelTitle: 'Experience',
       html:
         '<div class="panel-project"><h4>Data Analyst Intern — Food Monk Innovations</h4><span class="panel-sub">Jan 2026 – Apr 2026 · Pune, India</span>' +
@@ -58,6 +63,7 @@
     },
     {
       id: 'contact', num: '05', label: 'CONTACT', color: 0xf472b6,
+      buildingName: 'COMMS TOWER', sub: 'Email · GitHub · LinkedIn',
       angle: 198, panelTitle: 'Get In Touch',
       html:
         '<p>Always glad to talk data, ML systems or new ideas.</p>' +
@@ -67,6 +73,13 @@
           '<a class="panel-link" href="https://linkedin.com/in/aayushi-save" target="_blank" rel="noopener">LinkedIn</a>' +
         '</div>'
     }
+  ];
+
+  var MISSION_CARDS = [
+    { overline: 'Aayushi City', title: 'TAKING THE WHEEL' },
+    { overline: 'Chapter 01', title: 'THE JOURNEY' },
+    { overline: 'Chapter 02', title: 'BUILT ON DATA' },
+    { overline: 'Chapter 03', title: 'SHIPPED, NOT JUST STUDIED' }
   ];
 
   var RING_RADIUS = 72;
@@ -88,6 +101,7 @@
     'Paving the roads…',
     'Raising the skyline…',
     'Hanging neon signs…',
+    'Mixing bloom & reflections…',
     'Planting palm trees…',
     'Tuning the engine…',
     'Loading skills.dat…'
@@ -173,14 +187,16 @@
   // ---------------------------------------------------------------
   var canvas = document.getElementById('cityCanvas');
   var scene = new THREE.Scene();
+  var isMobile = /Mobi|Android/i.test(navigator.userAgent) || window.innerWidth < 760;
 
   var camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 800);
 
   var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.enabled = !isMobile;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  if (THREE.SRGBColorSpace) renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   // Sunset gradient sky via canvas texture
   function buildSkyTexture() {
@@ -202,12 +218,44 @@
   scene.background = buildSkyTexture();
   scene.fog = new THREE.FogExp2(0x2b2245, 0.0062);
 
+  // ---------------------------------------------------------------
+  // Procedural "environment" cube map — cheap fake reflections for
+  // glossy car paint / wet road, built entirely from canvas gradients
+  // (no external HDRI, stays license-clean + tiny).
+  // ---------------------------------------------------------------
+  function buildEnvMap() {
+    var faces = [];
+    var specs = [
+      ['#2b2250', '#aa5a6e'], ['#1a1430', '#7dd3fc'],
+      ['#ffd9a0', '#0b1028'], ['#0b1028', '#0b1028'],
+      ['#3a2a55', '#f472b6'], ['#2b2250', '#34d399']
+    ];
+    specs.forEach(function (pair) {
+      var c = document.createElement('canvas');
+      c.width = 64; c.height = 64;
+      var ctx = c.getContext('2d');
+      var g = ctx.createLinearGradient(0, 0, 0, 64);
+      g.addColorStop(0, pair[0]); g.addColorStop(1, pair[1]);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 64, 64);
+      // a soft bright streak to read as a specular highlight when reflected
+      ctx.fillStyle = 'rgba(255,255,255,0.18)';
+      ctx.fillRect(0, 26, 64, 6);
+      faces.push(c);
+    });
+    var cube = new THREE.CubeTexture(faces);
+    cube.needsUpdate = true;
+    return cube;
+  }
+  var envMap = buildEnvMap();
+  scene.environment = envMap;
+
   // Lighting
   var hemi = new THREE.HemisphereLight(0xffd9a0, 0x14102a, 0.75);
   scene.add(hemi);
   var sun = new THREE.DirectionalLight(0xffb37a, 1.15);
   sun.position.set(-60, 45, -30);
-  sun.castShadow = true;
+  sun.castShadow = !isMobile;
   sun.shadow.mapSize.set(1024, 1024);
   sun.shadow.camera.left = -140;
   sun.shadow.camera.right = 140;
@@ -244,6 +292,26 @@
   ground.receiveShadow = true;
   scene.add(ground);
 
+  // Wet-road sheen: a low-opacity planar reflector laid just above the
+  // asphalt so the neon skyline streaks across the road like wet tarmac.
+  (function buildWetRoad() {
+    if (!THREE.Reflector) return;
+    try {
+      var geo = new THREE.CircleGeometry(WORLD_BOUNDARY + 18, 64);
+      var wet = new THREE.Reflector(geo, {
+        clipBias: 0.003,
+        textureWidth: isMobile ? 256 : 512,
+        textureHeight: isMobile ? 256 : 512,
+        color: 0x18181f
+      });
+      wet.material.transparent = true;
+      wet.material.opacity = isMobile ? 0.14 : 0.22;
+      wet.rotation.x = -Math.PI / 2;
+      wet.position.y = 0.012;
+      scene.add(wet);
+    } catch (e) { /* reflector unsupported on this device — plain asphalt still looks fine */ }
+  })();
+
   // Boundary ring glow (visual edge-of-world marker)
   var boundary = new THREE.Mesh(
     new THREE.RingGeometry(WORLD_BOUNDARY - 1, WORLD_BOUNDARY + 1, 64),
@@ -256,26 +324,26 @@
   // ---------------------------------------------------------------
   // Buildings (= zones) with a floating neon label (CSS sprite)
   // ---------------------------------------------------------------
-  function neonSprite(text, colorHex) {
+  function textSprite(text, colorHex, fontSize, w, h, scaleX, scaleY) {
     var c = document.createElement('canvas');
-    c.width = 512; c.height = 160;
+    c.width = w; c.height = h;
     var ctx = c.getContext('2d');
-    ctx.clearRect(0, 0, 512, 160);
-    ctx.font = '700 46px "Space Grotesk", sans-serif';
+    ctx.clearRect(0, 0, w, h);
+    ctx.font = '700 ' + fontSize + 'px "Space Grotesk", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     var colorStr = '#' + colorHex.toString(16).padStart(6, '0');
     ctx.shadowColor = colorStr;
-    ctx.shadowBlur = 28;
+    ctx.shadowBlur = fontSize * 0.6;
     ctx.fillStyle = colorStr;
-    ctx.fillText(text, 256, 80);
+    ctx.fillText(text, w / 2, h / 2);
     ctx.shadowBlur = 0;
     ctx.fillStyle = '#ffffff';
-    ctx.fillText(text, 256, 80);
+    ctx.fillText(text, w / 2, h / 2);
     var tex = new THREE.CanvasTexture(c);
     var mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false });
     var sprite = new THREE.Sprite(mat);
-    sprite.scale.set(16, 5, 1);
+    sprite.scale.set(scaleX, scaleY, 1);
     return sprite;
   }
 
@@ -284,12 +352,37 @@
     var height = 16 + Math.random() * 14;
     var width = BUILDING_RADIUS * 1.6;
 
-    var bodyMat = new THREE.MeshStandardMaterial({ color: 0x1b1d2a, roughness: 0.6, metalness: 0.2 });
+    var bodyMat = new THREE.MeshStandardMaterial({ color: 0x1b1d2a, roughness: 0.55, metalness: 0.25, envMap: envMap, envMapIntensity: 0.4 });
     var body = new THREE.Mesh(new THREE.BoxGeometry(width, height, width), bodyMat);
     body.position.y = height / 2;
     body.castShadow = true;
     body.receiveShadow = true;
     group.add(body);
+
+    // a stepped-back upper tier for a skyline silhouette, like the reel's towers
+    var tierH = height * 0.32;
+    var tier = new THREE.Mesh(
+      new THREE.BoxGeometry(width * 0.62, tierH, width * 0.62),
+      bodyMat
+    );
+    tier.position.y = height + tierH / 2;
+    tier.castShadow = true;
+    group.add(tier);
+
+    // thin antenna with a blinking tip
+    var antenna = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.1, 0.1, 6, 6),
+      new THREE.MeshStandardMaterial({ color: 0x333642 })
+    );
+    antenna.position.y = height + tierH + 3;
+    group.add(antenna);
+    var tip = new THREE.Mesh(
+      new THREE.SphereGeometry(0.3, 8, 8),
+      new THREE.MeshStandardMaterial({ color: 0xff3b57, emissive: 0xff3b57, emissiveIntensity: 1.6 })
+    );
+    tip.position.y = height + tierH + 6;
+    group.add(tip);
+    zone.blinkTip = tip;
 
     // window grid texture (emissive)
     var wc = document.createElement('canvas');
@@ -318,16 +411,45 @@
     band.position.y = height + 0.9;
     group.add(band);
 
-    var label = neonSprite(zone.num + ' ' + zone.label, zone.color);
-    label.position.set(0, height + 7, 0);
-    group.add(label);
+    // big contextual building-name sign (what the reel's "Technical Hub" style signage does)
+    var nameLabel = textSprite(zone.buildingName, zone.color, 50, 640, 160, 19, 4.75);
+    nameLabel.position.set(0, height + 9.4, 0);
+    group.add(nameLabel);
+
+    // small category tag underneath, e.g. "03 · PROJECTS"
+    var tagLabel = textSprite(zone.num + ' · ' + zone.label, 0xffffff, 34, 420, 90, 9.5, 2.05);
+    tagLabel.material.opacity = 0.85;
+    tagLabel.position.set(0, height + 6.3, 0);
+    group.add(tagLabel);
 
     group.position.set(zone.x, 0, zone.z);
     scene.add(group);
     zone.mesh = group;
     zone.collisionRadius = width * 0.62;
+    zone.height = height;
   }
   ZONES.forEach(buildBuilding);
+
+  // Floating project-name tags near the Projects building — small
+  // quest-marker-style badges distinct from the big zone banner.
+  var floatingTags = [];
+  (function buildProjectTags() {
+    var projZone = ZONES.filter(function (z) { return z.projectTags; })[0];
+    if (!projZone) return;
+    projZone.projectTags.forEach(function (name, i) {
+      var sprite = textSprite(name, 0x34d399, 38, 420, 100, 7, 1.7);
+      sprite.material.opacity = 0.92;
+      var angleOff = (i - (projZone.projectTags.length - 1) / 2) * 0.9;
+      var dist = BUILDING_RADIUS * 1.9;
+      sprite.position.set(
+        projZone.x + Math.sin(angleOff) * dist,
+        9 + i * 3.2,
+        projZone.z + Math.cos(angleOff) * dist
+      );
+      scene.add(sprite);
+      floatingTags.push({ sprite: sprite, baseY: sprite.position.y, phase: i * 1.7 });
+    });
+  })();
 
   // Decorative palm trees + street lamps scattered around (no collision — purely visual)
   function palmTree(x, z) {
@@ -386,33 +508,89 @@
   function buildCar() {
     var car = new THREE.Group();
 
-    var bodyMat = new THREE.MeshStandardMaterial({ color: 0xff5a5f, metalness: 0.5, roughness: 0.35 });
-    var body = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.6, 4), bodyMat);
-    body.position.y = 0.6;
+    var paintMat = new THREE.MeshPhysicalMaterial({
+      color: 0xff3b4c, metalness: 0.65, roughness: 0.22,
+      clearcoat: 1, clearcoatRoughness: 0.08,
+      envMap: envMap, envMapIntensity: 1.1
+    });
+    var glassMat = new THREE.MeshPhysicalMaterial({
+      color: 0x11141c, metalness: 0.2, roughness: 0.05,
+      transparent: true, opacity: 0.88, envMap: envMap, envMapIntensity: 1
+    });
+    var darkMat = new THREE.MeshStandardMaterial({ color: 0x14151b, roughness: 0.6, metalness: 0.3 });
+
+    // main lower body
+    var body = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.55, 4.1), paintMat);
+    body.position.y = 0.55;
     body.castShadow = true;
     car.add(body);
 
+    // sloped hood (wedge via rotated box) and matching trunk slope
+    var hood = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.5, 1.3), paintMat);
+    hood.position.set(0, 0.76, -1.55);
+    hood.rotation.x = 0.22;
+    hood.castShadow = true;
+    car.add(hood);
+    var trunk = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.45, 1.0), paintMat);
+    trunk.position.set(0, 0.82, 1.7);
+    trunk.rotation.x = -0.18;
+    trunk.castShadow = true;
+    car.add(trunk);
+
+    // cabin / glass greenhouse, tapered toward the back
     var cabin = new THREE.Mesh(
-      new THREE.BoxGeometry(1.7, 0.55, 2),
-      new THREE.MeshStandardMaterial({ color: 0x161a24, metalness: 0.3, roughness: 0.2 })
+      new THREE.BoxGeometry(1.62, 0.5, 1.9),
+      glassMat
     );
-    cabin.position.set(0, 1.08, -0.2);
+    cabin.position.set(0, 1.08, -0.15);
+    cabin.rotation.x = 0.05;
     cabin.castShadow = true;
     car.add(cabin);
+    var roof = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.12, 1.2), paintMat);
+    roof.position.set(0, 1.35, -0.3);
+    car.add(roof);
 
-    var wheelGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.4, 14);
-    var wheelMat = new THREE.MeshStandardMaterial({ color: 0x0c0c0f, roughness: 0.9 });
+    // front splitter + rear spoiler (silhouette details that read clearly at speed)
+    var splitter = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.08, 0.4), darkMat);
+    splitter.position.set(0, 0.28, -2.05);
+    car.add(splitter);
+
+    var strutGeo = new THREE.BoxGeometry(0.08, 0.3, 0.08);
+    [-0.75, 0.75].forEach(function (x) {
+      var strut = new THREE.Mesh(strutGeo, darkMat);
+      strut.position.set(x, 1.05, 1.95);
+      car.add(strut);
+    });
+    var wing = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.08, 0.5), darkMat);
+    wing.position.set(0, 1.22, 1.95);
+    car.add(wing);
+
+    // wing mirrors
+    [-1.02, 1.02].forEach(function (x) {
+      var mirror = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.16, 0.32), darkMat);
+      mirror.position.set(x, 1.02, -0.7);
+      car.add(mirror);
+    });
+
+    // alloy-look wheels: tyre torus + hub cylinder, grouped per corner
     var wheelPositions = [
       [-1.02, 0.42, 1.25], [1.02, 0.42, 1.25],
       [-1.02, 0.42, -1.25], [1.02, 0.42, -1.25]
     ];
+    var tyreMat = new THREE.MeshStandardMaterial({ color: 0x0c0c0f, roughness: 0.9 });
+    var rimMat = new THREE.MeshStandardMaterial({ color: 0xcfd3da, metalness: 0.9, roughness: 0.25, envMap: envMap, envMapIntensity: 1 });
     var wheels = wheelPositions.map(function (p) {
-      var w = new THREE.Mesh(wheelGeo, wheelMat);
-      w.rotation.z = Math.PI / 2;
-      w.position.set(p[0], p[1], p[2]);
-      w.castShadow = true;
-      car.add(w);
-      return w;
+      var wgroup = new THREE.Group();
+      var tyre = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.14, 8, 16), tyreMat);
+      wgroup.add(tyre);
+      var rim = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.3, 12), rimMat);
+      rim.rotation.z = Math.PI / 2;
+      wgroup.add(rim);
+      wgroup.rotation.z = Math.PI / 2;
+      wgroup.position.set(p[0], p[1], p[2]);
+      wgroup.castShadow = true;
+      car.add(wgroup);
+      return wgroup;
     });
 
     var tailMat = new THREE.MeshStandardMaterial({ color: 0xff2d3d, emissive: 0xff2d3d, emissiveIntensity: 1.3 });
@@ -423,7 +601,7 @@
     });
 
     var headMat = new THREE.MeshStandardMaterial({ color: 0xfff3cf, emissive: 0xfff3cf, emissiveIntensity: 1.1 });
-    [[-0.8, 0.65, -2.02], [0.8, 0.65, -2.02]].forEach(function (p) {
+    [[-0.8, 0.6, -2.08], [0.8, 0.6, -2.08]].forEach(function (p) {
       var h = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.18, 0.08), headMat);
       h.position.set(p[0], p[1], p[2]);
       car.add(h);
@@ -507,11 +685,33 @@
   var closePanelBtn = document.getElementById('closePanelBtn');
 
   function showBanner(zone) {
-    banner.innerHTML = '<span class="banner-num">' + zone.num + '</span><span class="banner-label">' + zone.label + '</span>';
+    banner.innerHTML =
+      '<span class="banner-num">' + zone.num + ' — ' + zone.buildingName + '</span>' +
+      '<span class="banner-label">' + zone.label + '</span>' +
+      '<span class="banner-sub">' + zone.sub + '</span>';
+    banner.style.setProperty('--banner-rgb', hexToRgbStr(zone.color));
     banner.classList.remove('play');
     void banner.offsetWidth;
     banner.classList.add('play');
     AudioEngine.blip(520);
+  }
+
+  // Mission-style chapter cards — periodic cinematic title cards,
+  // distinct from the per-building zone banner.
+  var missionEl = document.getElementById('missionCard');
+  var missionIndex = 0;
+  function showMission() {
+    var m = MISSION_CARDS[missionIndex % MISSION_CARDS.length];
+    missionIndex++;
+    missionEl.querySelector('.mission-overline').textContent = m.overline;
+    missionEl.querySelector('.mission-title').textContent = m.title;
+    missionEl.classList.remove('play');
+    void missionEl.offsetWidth;
+    missionEl.classList.add('play');
+  }
+  function scheduleMissions() {
+    showMission();
+    setInterval(showMission, 32000);
   }
 
   function updateZones() {
@@ -657,12 +857,49 @@
   }
 
   // ---------------------------------------------------------------
+  // Ambient animation: blinking antenna tips + bobbing project tags
+  // ---------------------------------------------------------------
+  var animClock = 0;
+  function updateAmbient(dt) {
+    animClock += dt;
+    ZONES.forEach(function (z) {
+      if (z.blinkTip) {
+        var on = Math.floor(animClock * 1.6) % 2 === 0;
+        z.blinkTip.material.emissiveIntensity = on ? 1.6 : 0.15;
+      }
+    });
+    floatingTags.forEach(function (t) {
+      t.sprite.position.y = t.baseY + Math.sin(animClock * 1.1 + t.phase) * 0.5;
+    });
+  }
+
+  // ---------------------------------------------------------------
+  // Post-processing: bloom for the neon-city look, with a safe
+  // fallback to plain rendering if the composer can't be built.
+  // ---------------------------------------------------------------
+  var composer = null;
+  try {
+    if (THREE.EffectComposer && THREE.RenderPass && THREE.UnrealBloomPass) {
+      composer = new THREE.EffectComposer(renderer);
+      composer.addPass(new THREE.RenderPass(scene, camera));
+      var bloom = new THREE.UnrealBloomPass(
+        new THREE.Vector2(window.innerWidth, window.innerHeight),
+        isMobile ? 0.55 : 0.85,
+        0.45,
+        0.18
+      );
+      composer.addPass(bloom);
+    }
+  } catch (e) { composer = null; }
+
+  // ---------------------------------------------------------------
   // Resize
   // ---------------------------------------------------------------
   window.addEventListener('resize', function () {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
+    if (composer) composer.setSize(window.innerWidth, window.innerHeight);
   });
 
   // ---------------------------------------------------------------
@@ -671,15 +908,20 @@
   var clock = new THREE.Clock();
   var running = false;
 
+  function render() {
+    if (composer) composer.render(); else renderer.render(scene, camera);
+  }
+
   function animate() {
     requestAnimationFrame(animate);
-    if (!running) { renderer.render(scene, camera); return; }
+    if (!running) { render(); return; }
     var dt = Math.min(clock.getDelta(), 0.05);
     updateCar(dt);
     updateZones();
     updateRadar();
     updateCamera();
-    renderer.render(scene, camera);
+    updateAmbient(dt);
+    render();
   }
   animate();
 
@@ -694,6 +936,7 @@
     setTimeout(function () { loadingScreen.style.display = 'none'; }, 700);
     running = true;
     AudioEngine.blip(880);
+    scheduleMissions();
   });
 
   // Mute toggle
